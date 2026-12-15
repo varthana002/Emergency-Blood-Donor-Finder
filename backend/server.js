@@ -74,17 +74,47 @@ const bookingSchema = new mongoose.Schema(
 const Booking = mongoose.model('Booking', bookingSchema);
 
 async function seedInitialDonors() {
-  const count = await Donor.countDocuments();
-  if (count > 0) return;
+  const existingCities = new Set(await Donor.distinct('address.city'));
 
   const centers = {
-    Pudukkottai: { lat: 10.3797, lng: 78.8208 },
-    Madurai: { lat: 9.9252, lng: 78.1198 },
-    Trichy: { lat: 10.7905, lng: 78.7047 },
-    Coimbatore: { lat: 11.0168, lng: 76.9558 },
-    Thanjavur: { lat: 10.7870, lng: 79.1378 },
-    Chennai: { lat: 13.0827, lng: 80.2707 },
-    Salem: { lat: 11.6643, lng: 78.1460 }
+    Ariyalur: { lat: 11.1401, lng: 79.0786, pincode: '621704' },
+    Chengalpattu: { lat: 12.6921, lng: 79.9760, pincode: '603001' },
+    Chennai: { lat: 13.0827, lng: 80.2707, pincode: '600001' },
+    Coimbatore: { lat: 11.0168, lng: 76.9558, pincode: '641001' },
+    Cuddalore: { lat: 11.7480, lng: 79.7714, pincode: '607001' },
+    Dharmapuri: { lat: 12.1211, lng: 78.1582, pincode: '636701' },
+    Dindigul: { lat: 10.3673, lng: 77.9803, pincode: '624001' },
+    Erode: { lat: 11.3410, lng: 77.7172, pincode: '638001' },
+    Kallakurichi: { lat: 11.7384, lng: 78.9639, pincode: '606202' },
+    Kanchipuram: { lat: 12.8342, lng: 79.7036, pincode: '631501' },
+    Kanyakumari: { lat: 8.0883, lng: 77.5385, pincode: '629001' },
+    Karur: { lat: 10.9601, lng: 78.0766, pincode: '639001' },
+    Krishnagiri: { lat: 12.5186, lng: 78.2137, pincode: '635001' },
+    Madurai: { lat: 9.9252, lng: 78.1198, pincode: '625001' },
+    Mayiladuthurai: { lat: 11.1035, lng: 79.6550, pincode: '609001' },
+    Nagapattinam: { lat: 10.7672, lng: 79.8449, pincode: '611001' },
+    Namakkal: { lat: 11.2189, lng: 78.1677, pincode: '637001' },
+    Nilgiris: { lat: 11.4102, lng: 76.6950, pincode: '643001' },
+    Perambalur: { lat: 11.2342, lng: 78.8807, pincode: '621212' },
+    Pudukkottai: { lat: 10.3797, lng: 78.8208, pincode: '622001' },
+    Ramanathapuram: { lat: 9.3639, lng: 78.8395, pincode: '623501' },
+    Ranipet: { lat: 12.9275, lng: 79.3330, pincode: '632401' },
+    Salem: { lat: 11.6643, lng: 78.1460, pincode: '636001' },
+    Sivaganga: { lat: 9.8433, lng: 78.4809, pincode: '630561' },
+    Tenkasi: { lat: 8.9590, lng: 77.3152, pincode: '627811' },
+    Thanjavur: { lat: 10.7870, lng: 79.1378, pincode: '613001' },
+    Theni: { lat: 10.0104, lng: 77.4768, pincode: '625531' },
+    Thoothukudi: { lat: 8.7642, lng: 78.1348, pincode: '628001' },
+    Tirunelveli: { lat: 8.7139, lng: 77.7567, pincode: '627001' },
+    Tirupathur: { lat: 12.4950, lng: 78.5678, pincode: '635601' },
+    Tiruppur: { lat: 11.1085, lng: 77.3411, pincode: '641601' },
+    Tiruvallur: { lat: 13.1437, lng: 79.9089, pincode: '602001' },
+    Tiruvannamalai: { lat: 12.2253, lng: 79.0747, pincode: '606601' },
+    Tiruvarur: { lat: 10.7726, lng: 79.6368, pincode: '610001' },
+    Trichy: { lat: 10.7905, lng: 78.7047, pincode: '620001' },
+    Vellore: { lat: 12.9165, lng: 79.1325, pincode: '632001' },
+    Villupuram: { lat: 11.9401, lng: 79.4861, pincode: '605602' },
+    Virudhunagar: { lat: 9.5680, lng: 77.9624, pincode: '626001' }
   };
   const bloodGroups = ['A+', 'A-', 'B+', 'B-', 'O+', 'O-', 'AB+', 'AB-'];
   const maleNames = ['Karthik', 'Hariharan', 'Vignesh', 'Suresh', 'Aravind', 'Prakash', 'Manikandan', 'Dinesh'];
@@ -98,6 +128,7 @@ async function seedInitialDonors() {
 
   const seedDocs = [];
   Object.entries(centers).forEach(([city, base]) => {
+    if (existingCities.has(city)) return;
     for (let i = 0; i < 16; i++) {
       const isMale = i % 2 === 0;
       const zone = zones[i % zones.length];
@@ -111,7 +142,7 @@ async function seedInitialDonors() {
           street: `No. ${12 + i}, Main Road`,
           area: zone.area,
           city,
-          pincode: '622001'
+          pincode: base.pincode || '622001'
         },
         lastDonatedMonthsAgo: 6,
         isAvailable: true,
@@ -123,7 +154,9 @@ async function seedInitialDonors() {
     }
   });
 
-  await Donor.insertMany(seedDocs);
+  if (seedDocs.length > 0) {
+    await Donor.insertMany(seedDocs);
+  }
 }
 
 app.get('/api/donors/search', async (req, res) => {

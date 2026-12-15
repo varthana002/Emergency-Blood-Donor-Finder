@@ -8,6 +8,9 @@ import {
   Search, MapPin, Phone, CheckCircle, XCircle,
   Navigation, LogOut, AlertCircle, Map as MapIcon, Radio, UserPlus, Award
 } from 'lucide-react';
+import { DISTRICT_HOSPITALS } from './data/tamilNaduDistricts';
+
+const API_BASE_URL = process.env.REACT_APP_API_URL || 'API_BASE_URL';
 
 // Fix default Leaflet marker icons
 delete L.Icon.Default.prototype._getIconUrl;
@@ -148,86 +151,6 @@ function DonorChairIllustration() {
   );
 }
 
-const DISTRICT_HOSPITALS = {
-  Pudukkottai: {
-    center: { lat: 10.3797, lng: 78.8208 },
-    Government: [
-      { name: 'Government Medical College Hospital, Pudukkottai', lat: 10.3912, lng: 78.8154 },
-      { name: 'Keeranur Government Hospital', lat: 10.5714, lng: 78.7844 },
-      { name: 'Aranthangi Government Hospital', lat: 10.1725, lng: 78.9958 }
-    ],
-    Private: [
-      { name: 'Muthu Meenakshi Hospital, Pudukkottai', lat: 10.3815, lng: 78.8242 },
-      { name: 'Team Speciality Hospital, Pudukkottai', lat: 10.3768, lng: 78.8189 }
-    ]
-  },
-  Madurai: {
-    center: { lat: 9.9252, lng: 78.1198 },
-    Government: [
-      { name: 'Government Rajaji Hospital (GRH), Madurai', lat: 9.9252, lng: 78.1365 },
-      { name: 'Thirumangalam Government Hospital', lat: 9.8235, lng: 77.9875 }
-    ],
-    Private: [
-      { name: 'Meenakshi Mission Hospital, Madurai', lat: 9.9485, lng: 78.1622 },
-      { name: 'Apollo Speciality Hospital, KK Nagar', lat: 9.9325, lng: 78.1485 }
-    ]
-  },
-  Trichy: {
-    center: { lat: 10.7905, lng: 78.7047 },
-    Government: [
-      { name: 'Mahatma Gandhi Memorial Govt Hospital, Trichy', lat: 10.8050, lng: 78.6856 },
-      { name: 'Srirangam Government Hospital', lat: 10.8625, lng: 78.6932 }
-    ],
-    Private: [
-      { name: 'Kauvery Hospital, Tennur', lat: 10.8156, lng: 78.6889 },
-      { name: 'Apollo Speciality Hospitals, Trichy', lat: 10.8245, lng: 78.6912 }
-    ]
-  },
-  Coimbatore: {
-    center: { lat: 11.0168, lng: 76.9558 },
-    Government: [
-      { name: 'Coimbatore Medical College Hospital (CMCH)', lat: 10.9968, lng: 76.9686 },
-      { name: 'Pollachi Government Hospital', lat: 10.6588, lng: 77.0085 }
-    ],
-    Private: [
-      { name: 'PSG Hospitals, Peelamedu', lat: 11.0247, lng: 77.0028 },
-      { name: 'KG Hospital, Coimbatore', lat: 11.0018, lng: 76.9628 },
-      { name: 'KMCH, Avinashi Road', lat: 11.0412, lng: 77.0405 }
-    ]
-  },
-  Thanjavur: {
-    center: { lat: 10.7870, lng: 79.1378 },
-    Government: [
-      { name: 'Thanjavur Medical College Hospital (TMCH)', lat: 10.7574, lng: 79.1095 },
-      { name: 'Kumbakonam Government Hospital', lat: 10.9602, lng: 79.3845 }
-    ],
-    Private: [
-      { name: 'Meenakshi Hospital, Thanjavur', lat: 10.7745, lng: 79.1235 }
-    ]
-  },
-  Chennai: {
-    center: { lat: 13.0827, lng: 80.2707 },
-    Government: [
-      { name: 'Rajiv Gandhi Govt General Hospital (RGGGH)', lat: 13.0815, lng: 80.2772 },
-      { name: 'Stanley Medical College Hospital', lat: 13.1067, lng: 80.2872 }
-    ],
-    Private: [
-      { name: 'Apollo Hospitals, Greams Road', lat: 13.0631, lng: 80.2518 },
-      { name: 'MIOT International, Manapakkam', lat: 13.0213, lng: 80.1852 }
-    ]
-  },
-  Salem: {
-    center: { lat: 11.6643, lng: 78.1460 },
-    Government: [
-      { name: 'Govt Mohan Kumaramangalam Medical College Hospital', lat: 11.6542, lng: 78.1525 }
-    ],
-    Private: [
-      { name: 'Manipal Hospital, Salem', lat: 11.6785, lng: 78.1325 },
-      { name: 'Kauvery Hospital, Salem', lat: 11.6685, lng: 78.1495 }
-    ]
-  }
-};
-
 function calculateDistanceKm(lat1, lon1, lat2, lon2) {
   const R = 6371;
   const dLat = ((lat2 - lat1) * Math.PI) / 180;
@@ -290,7 +213,7 @@ function generateDistrictDonors(districtName) {
         street: `No. ${12 + i}, Main Road`,
         area: zone.area,
         city: districtName,
-        pincode: districtName === 'Pudukkottai' ? '622001' : '625001'
+        pincode: distData.pincode || '622001'
       },
       lastDonatedMonthsAgo: 4 + (i % 8),
       isAvailable: true,
@@ -420,7 +343,7 @@ export default function App() {
 
   useEffect(() => {
     try {
-      socketRef.current = io('http://localhost:5000', { transports: ['websocket', 'polling'] });
+      socketRef.current = io('API_BASE_URL', { transports: ['websocket', 'polling'] });
       socketRef.current.on('receive_live_location', (data) => {
         if (data?.lat && data?.lng) {
           setLiveDonorLoc({ lat: data.lat, lng: data.lng });
@@ -438,7 +361,7 @@ export default function App() {
   useEffect(() => {
     if (!isLoggedIn) return;
     axios
-      .get('http://localhost:5000/api/bookings')
+      .get(`${API_BASE_URL}/api/bookings`)
       .then((res) => {
         if (!Array.isArray(res.data) || res.data.length === 0) return;
         const cMap = {};
@@ -501,7 +424,7 @@ export default function App() {
       if (bloodGroup !== 'All') params.append('bloodGroup', bloodGroup);
       if (gender !== 'All') params.append('gender', gender);
       params.append('minAge', minAge);
-      const res = await axios.get(`http://localhost:5000/api/donors/search?${params.toString()}`, {
+      const res = await axios.get(`${API_BASE_URL}/api/donors/search?${params.toString()}`, {
         timeout: 1500
       });
       if (Array.isArray(res.data) && res.data.length > 0) {
@@ -573,7 +496,8 @@ export default function App() {
       return;
     }
 
-    const distCenter = DISTRICT_HOSPITALS[newDonor.city]?.center || DISTRICT_HOSPITALS.Pudukkottai.center;
+    const distData = DISTRICT_HOSPITALS[newDonor.city] || DISTRICT_HOSPITALS.Pudukkottai;
+    const distCenter = distData.center;
     const createdObj = {
       name: newDonor.name.trim(),
       gender: newDonor.gender,
@@ -584,7 +508,7 @@ export default function App() {
         street: newDonor.street.trim(),
         area: newDonor.area.trim() || 'Central Zone',
         city: newDonor.city,
-        pincode: '622001'
+        pincode: distData.pincode || '622001'
       },
       lastDonatedMonthsAgo: 6,
       isAvailable: true,
@@ -596,7 +520,7 @@ export default function App() {
 
     let savedRecord = { ...createdObj, _id: `custom_${Date.now()}` };
     try {
-      const res = await axios.post('http://localhost:5000/api/donors/register', createdObj, { timeout: 2000 });
+      const res = await axios.post(`${API_BASE_URL}/api/donors/register`, createdObj, { timeout: 2000 });
       if (res.data?._id) savedRecord = res.data;
     } catch (_) {}
 
@@ -632,7 +556,7 @@ export default function App() {
 
     let savedBookingId = null;
     try {
-      const res = await axios.post('http://localhost:5000/api/bookings', {
+      const res = await axios.post(`${API_BASE_URL}/api/bookings`, {
         donorId: selectedDonor._id,
         donorName: selectedDonor.name,
         donorBloodGroup: selectedDonor.bloodGroup,
@@ -684,7 +608,7 @@ export default function App() {
 
     if (existingItem.bookingId) {
       try {
-        await axios.patch(`http://localhost:5000/api/bookings/${existingItem.bookingId}/complete`);
+        await axios.patch(`${API_BASE_URL}/api/bookings/${existingItem.bookingId}/complete`);
       } catch (_) {}
     }
 
@@ -709,7 +633,7 @@ export default function App() {
 
     if (existingItem.bookingId) {
       try {
-        await axios.patch(`http://localhost:5000/api/bookings/${existingItem.bookingId}/cancel`);
+        await axios.patch(`${API_BASE_URL}/api/bookings/${existingItem.bookingId}/cancel`);
       } catch (_) {}
     }
 
